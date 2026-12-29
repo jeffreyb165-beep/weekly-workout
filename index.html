@@ -239,7 +239,10 @@ const defaultWorkouts = {
   lower: ["leg-press", "db-rdl", "lunges", "hip-abductor", "calf-raise"]
 };
 
-let customWorkouts = JSON.parse(localStorage.getItem("pf-custom-workouts") || "null") || JSON.parse(JSON.stringify(defaultWorkouts));
+const EMOJIS = ["💪", "🔥", "⚡", "🏆", "🦁", "🚀", "⭐", "🦾", "🦍", "🐉", "💎", "🎯"];
+
+let users = JSON.parse(localStorage.getItem("pf-users") || "[]");
+let currentUserId = localStorage.getItem("pf-current-user") || null;
 
 function getExerciseById(id) {
   return exerciseLibrary.find(e => e.id === id) || exerciseLibrary[0];
@@ -262,30 +265,88 @@ let currentWorkoutKey = null;
 let restTimer = null;
 let restSeconds = 0;
 
-let schedule = JSON.parse(localStorage.getItem("pf-schedule") || "null") || [...defaultSchedule];
-let history = JSON.parse(localStorage.getItem("pf-history") || "[]");
-let inProgress = JSON.parse(localStorage.getItem("pf-inprogress") || "{}");
-let bodyWeightLog = JSON.parse(localStorage.getItem("pf-bodyweight") || "[]");
-let personalRecords = JSON.parse(localStorage.getItem("pf-prs") || "{}");
+let schedule = [...defaultSchedule];
+let history = [];
+let inProgress = {};
+let bodyWeightLog = [];
+let personalRecords = {};
+
+function loadUserData() {
+  const u = getCurrentUser();
+  if (!u) {
+    schedule = [...defaultSchedule];
+    history = [];
+    inProgress = {};
+    bodyWeightLog = [];
+    personalRecords = {};
+    customWorkouts = JSON.parse(JSON.stringify(defaultWorkouts));
+    return;
+  }
+  schedule = u.schedule || [...defaultSchedule];
+  history = u.history || [];
+  inProgress = u.inProgress || {};
+  bodyWeightLog = u.bodyWeightLog || [];
+  personalRecords = u.personalRecords || {};
+  customWorkouts = u.customWorkouts || JSON.parse(JSON.stringify(defaultWorkouts));
+}
+
+function saveUserData() {
+  const u = getCurrentUser();
+  if (!u) return;
+  u.schedule = schedule;
+  u.history = history;
+  u.inProgress = inProgress;
+  u.bodyWeightLog = bodyWeightLog;
+  u.personalRecords = personalRecords;
+  u.customWorkouts = customWorkouts;
+  localStorage.setItem("pf-users", JSON.stringify(users));
+}
 
 function saveAll() {
-  localStorage.setItem("pf-schedule", JSON.stringify(schedule));
-  localStorage.setItem("pf-history", JSON.stringify(history));
-  localStorage.setItem("pf-inprogress", JSON.stringify(inProgress));
-  localStorage.setItem("pf-bodyweight", JSON.stringify(bodyWeightLog));
-  localStorage.setItem("pf-prs", JSON.stringify(personalRecords));
-  localStorage.setItem("pf-custom-workouts", JSON.stringify(customWorkouts));
+  saveUserData();
 }
+
+// Initialize
+if (!users.length) {
+  // Create a default user if none exist
+  const defaultUser = {
+    id: "user-" + Date.now(),
+    name: "You",
+    emoji: "💪",
+    schedule: [...defaultSchedule],
+    history: [],
+    inProgress: {},
+    bodyWeightLog: [],
+    personalRecords: {},
+    customWorkouts: JSON.parse(JSON.stringify(defaultWorkouts))
+  };
+  users.push(defaultUser);
+  currentUserId = defaultUser.id;
+  localStorage.setItem("pf-users", JSON.stringify(users));
+  localStorage.setItem("pf-current-user", currentUserId);
+}
+loadUserData();
 
 function showView(view) {
   currentView = view;
   document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
   const btn = document.getElementById("nav-" + view);
   if (btn) btn.classList.add("active");
+  updateHeader();
   if (view === "home") renderHome();
   else if (view === "history") renderHistory();
   else if (view === "stats") renderStats();
   else if (view === "settings") renderSettings();
+}
+
+function updateHeader() {
+  const u = getCurrentUser();
+  const header = document.querySelector("header h1");
+  if (u) {
+    header.innerHTML = `${u.emoji} ${u.name}`;
+  } else {
+    header.textContent = "PF Muscle Plan";
+  }
 }
 
 function getStreak() {
@@ -402,7 +463,7 @@ function renderWorkout() {
     }).join("");
     html += `<div class="exercise">
       ${ex.image ? `<img src="${ex.image}" alt="${ex.name}" loading="lazy">` : ""}
-      <h3>${ex.name}${isAb ? " <span class='badge'>Abs</span>" : ""}${pr ? `<span class="badge">PR ${pr} lbs</span>` : ""}</h3>
+      <h3>${ex.name}${isAb ? " <span class='badge'>Abs</span>" : ""}${prWeight ? `<span class="badge">PR ${prWeight} lbs</span>` : ""}</h3>
       <div class="meta">${ex.sets} sets × ${ex.reps} • Rest ${ex.rest}</div>
       <div class="sets">${setButtons}</div>
       <input class="weight-input" type="number" inputmode="decimal" placeholder="Weight (lbs)" value="${saved.weight || ""}" onchange="saveField('${key}',${idx},'weight',this.value)">
@@ -444,6 +505,7 @@ function finishWorkout() {
   const exercises = getWorkoutExercises(key);
   const abs = getAbExercises();
   const allExercises = [...exercises, ...abs];
+  const newPRs = [];
   const session = {
     id: Date.now(),
     date: new Date().toISOString(),
@@ -453,8 +515,9 @@ function finishWorkout() {
     exercises: allExercises.map((ex, i) => {
       const data = inProgress[key]?.[i] || { weight: "", sets: [], notes: "" };
       const wt = parseFloat(data.weight) || 0;
-      if (wt > 0 && (!personalRecords[ex.name] || wt > personalRecords[ex.name])) {
-        personalRecords[ex.name] = wt;
+      if (wt > 0 && (!personalRecords[ex.name] || wt > (personalRecords[ex.name].weight || personalRecords[ex.name]))) {
+        personalRecords[ex.name] = { weight: wt, date: new Date().toISOString() };
+        newPRs.push(ex.name);
       }
       return {
         name: ex.name,
@@ -469,7 +532,9 @@ function finishWorkout() {
   history.unshift(session);
   delete inProgress[key];
   saveAll();
-  alert("Workout saved! Personal records updated.");
+  let msg = "Workout saved!";
+  if (newPRs.length) msg += "\\nNew PRs: " + newPRs.join(", ");
+  alert(msg);
   showView("history");
 }
 
@@ -630,8 +695,13 @@ function renderStats() {
   if (prCount === 0) {
     html += `<p style="color:var(--text-secondary);font-size:14px;">Finish workouts with weights logged to track PRs.</p>`;
   } else {
-    Object.entries(personalRecords).sort((a,b) => b[1]-a[1]).forEach(([name, weight]) => {
-      html += `<div class="pr-item"><h3>${name}</h3><p>${weight} lbs</p></div>`;
+    Object.entries(personalRecords).sort((a,b) => (b[1].weight || b[1]) - (a[1].weight || a[1])).forEach(([name, data]) => {
+      const wt = data.weight || data;
+      const date = data.date ? new Date(data.date).toLocaleDateString() : "";
+      html += `<div class="pr-item">
+        <h3>${name}</h3>
+        <p><strong>${wt} lbs</strong> ${date ? "• set " + date : ""}</p>
+      </div>`;
     });
   }
 
@@ -656,26 +726,43 @@ function logBodyWeight() {
 }
 
 function renderSettings() {
-  document.getElementById("header-sub").textContent = "Customize";
+  document.getElementById("header-sub").textContent = "Users & Customize";
   const app = document.getElementById("app");
-  let html = `<div class="section-title">Weekly Schedule</div>`;
-  html += `<p style="color:var(--text-secondary);font-size:13px;margin-bottom:12px;">Assign workouts or rest to each day.</p>`;
+  const u = getCurrentUser();
+  let html = `<div class="section-title">Your Profile</div>`;
+  if (u) {
+    html += `<div style="background:var(--card);padding:14px;border-radius:12px;margin-bottom:16px;border:1px solid var(--border);">
+      <div style="font-size:28px;margin-bottom:6px;">${u.emoji} <strong>${u.name}</strong></div>
+      <button class="btn btn-secondary" onclick="switchUser()">Switch User</button>
+    </div>`;
+  }
+  html += `<div class="section-title">Add User</div>
+    <input id="new-user-name" class="weight-input" placeholder="Name" style="margin-bottom:8px;">
+    <div style="margin-bottom:10px;">Choose emoji:</div>
+    <div id="emoji-picker" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+      ${EMOJIS.map(e => `<button class="btn btn-secondary" style="font-size:22px;padding:8px 12px;" onclick="selectEmoji(this,'${e}')">${e}</button>`).join("")}
+    </div>
+    <button class="btn" onclick="addUser()">Add User</button>`;
+
+  html += `<div class="section-title">Weekly Schedule</div>
+    <p style="color:var(--text-secondary);font-size:13px;margin-bottom:12px;">Change the workout or rest for each day, then press Save.</p>`;
   dayNames.forEach((name, i) => {
     html += `<label style="display:block;margin-bottom:10px;font-size:14px;">${name}<br>
-      <select onchange="updateSchedule(${i}, this.value)">
+      <select id="sched-${i}">
         <option value="rest" ${schedule[i]==="rest"?"selected":""}>Rest</option>
-        ${Object.keys(defaultWorkouts).map(k => `<option value="${k}" ${schedule[i]===k?"selected":""}>${k.charAt(0).toUpperCase() + k.slice(1)}</option>`).join("")}
+        ${Object.keys(defaultWorkouts).map(k => `<option value="${k}" ${schedule[i]===k?"selected":""}>${k.charAt(0).toUpperCase()+k.slice(1)}</option>`).join("")}
       </select>
     </label>`;
   });
-  html += `<button class="btn" onclick="resetSchedule()">Reset Schedule</button>`;
-  html += `<div class="section-title">Customize Exercises</div>`;
-  html += `<p style="color:var(--text-secondary);font-size:13px;margin-bottom:12px;">Change any exercise in your workouts. A short ab finisher is always added at the end.</p>`;
+  html += `<button class="btn" onclick="saveSchedule()">Save Schedule</button>
+    <button class="btn btn-secondary" onclick="resetSchedule()">Reset to Default</button>`;
+
+  html += `<div class="section-title">Customize Exercises</div>
+    <p style="color:var(--text-secondary);font-size:13px;margin-bottom:12px;">Change any exercise. Abs finisher is always added.</p>`;
   Object.keys(defaultWorkouts).forEach(key => {
     html += `<div class="section-title">${key.charAt(0).toUpperCase() + key.slice(1)}</div>`;
     const ids = customWorkouts[key] || [];
     ids.forEach((id, idx) => {
-      const current = getExerciseById(id);
       const options = exerciseLibrary.filter(e => e.category === key || e.category === "abs").map(e => 
         `<option value="${e.id}" ${e.id === id ? "selected" : ""}>${e.name}</option>`
       ).join("");
@@ -684,12 +771,67 @@ function renderSettings() {
       </label>`;
     });
   });
-  html += `<button class="btn btn-secondary" onclick="resetCustomWorkouts()">Reset Exercises to Default</button>`;
-  html += `<div class="section-title">Backup</div>`;
-  html += `<button class="btn btn-secondary" onclick="exportData()">Export All Data</button>`;
-  html += `<button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">Import Data</button>`;
-  html += `<input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(this)">`;
+  html += `<button class="btn btn-secondary" onclick="resetCustomWorkouts()">Reset Exercises</button>`;
+
+  html += `<div class="section-title">Backup</div>
+    <button class="btn btn-secondary" onclick="exportData()">Export All Data</button>
+    <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">Import Data</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(this)">`;
+
   app.innerHTML = html;
+}
+
+let selectedEmoji = "💪";
+function selectEmoji(btn, emoji) {
+  selectedEmoji = emoji;
+  document.querySelectorAll("#emoji-picker button").forEach(b => b.style.border = "");
+  btn.style.border = "2px solid var(--accent)";
+}
+
+function addUser() {
+  const name = document.getElementById("new-user-name").value.trim();
+  if (!name) { alert("Enter a name"); return; }
+  const newUser = {
+    id: "user-" + Date.now(),
+    name,
+    emoji: selectedEmoji,
+    schedule: [...defaultSchedule],
+    history: [],
+    inProgress: {},
+    bodyWeightLog: [],
+    personalRecords: {},
+    customWorkouts: JSON.parse(JSON.stringify(defaultWorkouts))
+  };
+  users.push(newUser);
+  currentUserId = newUser.id;
+  localStorage.setItem("pf-current-user", currentUserId);
+  loadUserData();
+  saveAll();
+  alert("User added! Switched to " + name);
+  showView("settings");
+}
+
+function switchUser() {
+  const names = users.map((u, i) => `${i + 1}. ${u.emoji} ${u.name}`).join("\\n");
+  const choice = prompt("Switch to which user?\\n" + names + "\\nEnter number:");
+  const idx = parseInt(choice) - 1;
+  if (users[idx]) {
+    currentUserId = users[idx].id;
+    localStorage.setItem("pf-current-user", currentUserId);
+    loadUserData();
+    updateHeader();
+    showView("home");
+  }
+}
+
+function saveSchedule() {
+  dayNames.forEach((_, i) => {
+    const sel = document.getElementById("sched-" + i);
+    if (sel) schedule[i] = sel.value;
+  });
+  saveAll();
+  alert("Schedule saved!");
+  showView("home");
 }
 
 function updateExercise(workoutKey, index, newId) {
@@ -747,6 +889,7 @@ function importData(input) {
 }
 
 showView("home");
+updateHeader();
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
