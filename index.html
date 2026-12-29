@@ -249,7 +249,7 @@ const defaultWorkouts = {
   lower: ["leg-press", "db-rdl", "lunges", "hip-abductor", "calf-raise"]
 };
 
-const EMOJIS = ["💪", "🔥", "⚡", "🏆", "🦁", "🚀", "⭐", "🦾", "🦍", "🐉", "💎", "🎯"];
+const EMOJIS = ["🧑", "👩", "👨", "👱‍♀️", "👱‍♂️", "👩‍🦰", "👨‍🦰", "👩‍🦱", "👨‍🦱", "👩‍🦳", "👨‍🦳", "🧓", "👵", "👴", "🧔", "👧", "👦"];
 
 let users = JSON.parse(localStorage.getItem("pf-users") || "[]");
 let currentUserId = localStorage.getItem("pf-current-user") || null;
@@ -402,9 +402,9 @@ function headerSwitchUser(value) {
   showView("home");
 }
 
-let headerSelectedEmoji = "💪";
+let headerSelectedEmoji = "🧑";
 function showAddUserPanel() {
-  headerSelectedEmoji = "💪";
+  headerSelectedEmoji = "🧑";
   const picker = document.getElementById("header-emoji-picker");
   picker.innerHTML = EMOJIS.map(e =>
     `<button class="btn btn-secondary" style="font-size:22px;padding:8px 12px;${e === headerSelectedEmoji ? "border:2px solid var(--accent);" : ""}" onclick="headerSelectEmoji(this,'${e}')">${e}</button>`
@@ -939,7 +939,7 @@ function renderSettings() {
   app.innerHTML = html;
 }
 
-let selectedEmoji = "💪";
+let selectedEmoji = "🧑";
 function selectEmoji(btn, emoji) {
   selectedEmoji = emoji;
   document.querySelectorAll("#emoji-picker button").forEach(b => b.style.border = "");

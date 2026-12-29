@@ -1,4 +1,4 @@
-const CACHE_NAME = "weekly-workout-v13";
+const CACHE_NAME = "weekly-workout-v14";
 const urlsToCache = [
   "./",
   "./index.html",
