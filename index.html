@@ -407,7 +407,7 @@ function showAddUserPanel() {
   headerSelectedEmoji = "🧑";
   const picker = document.getElementById("header-emoji-picker");
   picker.innerHTML = EMOJIS.map(e =>
-    `<button class="btn btn-secondary" style="font-size:22px;padding:8px 12px;${e === headerSelectedEmoji ? "border:2px solid var(--accent);" : ""}" onclick="headerSelectEmoji(this,'${e}')">${e}</button>`
+    `<button class="btn btn-secondary" style="font-size:22px;padding:8px 12px;width:auto;margin:0;${e === headerSelectedEmoji ? "border:2px solid var(--accent);" : ""}" onclick="headerSelectEmoji(this,'${e}')">${e}</button>`
   ).join("");
   document.getElementById("header-new-user-name").value = "";
   document.getElementById("add-user-panel").style.display = "block";
@@ -891,7 +891,7 @@ function renderSettings() {
       <div style="font-size:20px;margin-top:6px;"><strong>${u.name}</strong>${u.admin ? '<span class="badge">Admin</span>' : ""}</div>
       <div style="margin:12px 0 8px;font-size:14px;">Change my emoji:</div>
       <div id="profile-emoji-picker" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:12px;">
-        ${EMOJIS.map(e => `<button class="btn btn-secondary" style="font-size:22px;padding:8px 12px;${e === u.emoji ? "border:2px solid var(--accent);" : ""}" onclick="selectProfileEmoji(this,'${e}')">${e}</button>`).join("")}
+        ${EMOJIS.map(e => `<button class="btn btn-secondary" style="font-size:22px;padding:8px 12px;width:auto;margin:0;${e === u.emoji ? "border:2px solid var(--accent);" : ""}" onclick="selectProfileEmoji(this,'${e}')">${e}</button>`).join("")}
       </div>
       <button class="btn" onclick="saveMyEmoji()">Save My Emoji</button>
       <button class="btn btn-secondary" onclick="switchUser()">Switch User</button>
@@ -903,7 +903,7 @@ function renderSettings() {
     <input type="file" id="avatar-upload" accept="image/*" style="margin-bottom:10px;">
     <div style="margin-bottom:10px;">Or choose an emoji:</div>
     <div id="emoji-picker" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-      ${EMOJIS.map(e => `<button class="btn btn-secondary" style="font-size:22px;padding:8px 12px;" onclick="selectEmoji(this,'${e}')">${e}</button>`).join("")}
+      ${EMOJIS.map(e => `<button class="btn btn-secondary" style="font-size:22px;padding:8px 12px;width:auto;margin:0;" onclick="selectEmoji(this,'${e}')">${e}</button>`).join("")}
     </div>
     <button class="btn" onclick="addUser()">Add User</button>`;
 
