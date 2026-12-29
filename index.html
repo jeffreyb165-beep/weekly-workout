@@ -176,6 +176,7 @@ canvas { width: 100%; height: 160px; display: block; }
 <header>
   <h1>Weekly Workout</h1>
   <div class="subtitle" id="header-sub">5-Day Planet Fitness</div>
+  <select id="user-switcher" onchange="headerSwitchUser(this.value)" style="margin-top:10px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:15px;max-width:90%;"></select>
 </header>
 <div class="container" id="app"></div>
 <nav class="nav">
@@ -318,6 +319,7 @@ if (!users.length) {
     id: "user-" + Date.now(),
     name: "You",
     emoji: "💪",
+    admin: true,
     schedule: [...defaultSchedule],
     history: [],
     inProgress: {},
@@ -330,6 +332,7 @@ if (!users.length) {
   localStorage.setItem("pf-users", JSON.stringify(users));
   localStorage.setItem("pf-current-user", currentUserId);
 }
+if (users.length && !users.some(u => u.admin)) { users[0].admin = true; localStorage.setItem("pf-users", JSON.stringify(users)); }
 loadUserData();
 
 function showView(view) {
@@ -344,7 +347,51 @@ function showView(view) {
   else if (view === "settings") renderSettings();
 }
 
+function renderUserSwitcher() {
+  const sel = document.getElementById("user-switcher");
+  if (!sel) return;
+  sel.innerHTML = users.map(u =>
+    `<option value="${u.id}" ${u.id === currentUserId ? "selected" : ""}>${u.emoji || "💪"} ${u.name}${u.admin ? " (Admin)" : ""}</option>`
+  ).join("") + `<option value="__add__">+ Add new user…</option>`;
+}
+
+function headerSwitchUser(value) {
+  if (value === "__add__") {
+    const name = prompt("New user name:");
+    if (!name || !name.trim()) { renderUserSwitcher(); return; }
+    saveAll();
+    const newUser = {
+      id: "user-" + Date.now(),
+      name: name.trim(),
+      emoji: "💪",
+      avatar: null,
+      schedule: [...defaultSchedule],
+      history: [],
+      inProgress: {},
+      bodyWeightLog: [],
+      personalRecords: {},
+      customWorkouts: JSON.parse(JSON.stringify(defaultWorkouts))
+    };
+    users.push(newUser);
+    currentUserId = newUser.id;
+    localStorage.setItem("pf-current-user", currentUserId);
+    loadUserData();
+    saveAll();
+    updateHeader();
+    showView("home");
+    return;
+  }
+  if (value === currentUserId) return;
+  saveAll();
+  currentUserId = value;
+  localStorage.setItem("pf-current-user", currentUserId);
+  loadUserData();
+  updateHeader();
+  showView("home");
+}
+
 function updateHeader() {
+  renderUserSwitcher();
   const u = getCurrentUser();
   const header = document.querySelector("header h1");
   if (u) {
@@ -781,7 +828,7 @@ function renderSettings() {
     const avatarHtml = u.avatar ? `<img src="${u.avatar}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;">` : `<div style="font-size:48px;">${u.emoji}</div>`;
     html += `<div style="background:var(--card);padding:14px;border-radius:12px;margin-bottom:16px;border:1px solid var(--border);text-align:center;">
       ${avatarHtml}
-      <div style="font-size:20px;margin-top:6px;"><strong>${u.name}</strong></div>
+      <div style="font-size:20px;margin-top:6px;"><strong>${u.name}</strong>${u.admin ? '<span class="badge">Admin</span>' : ""}</div>
       <button class="btn btn-secondary" onclick="switchUser()">Switch User</button>
     </div>`;
   }
