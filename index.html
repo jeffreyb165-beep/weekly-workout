@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Weekly Workout">
+<title>Weekly Workout</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root {
+  --bg: #0f1419;
+  --card: #1a1f26;
+  --accent: #4caf50;
+  --accent-dark: #388e3c;
+  --text: #e8eaed;
+  --text-secondary: #9aa0a6;
+  --border: #2d333b;
+  --danger: #f44336;
+  --gold: #ffc107;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 64px);
+  min-height: 100vh;
+}
+header {
+  padding: 14px 20px 10px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+h1 { margin: 0; font-size: 22px; font-weight: 700; }
+.subtitle { color: var(--text-secondary); font-size: 13px; margin-top: 2px; }
+.container { padding: 16px; max-width: 480px; margin: 0 auto; }
+.stats-row { display: flex; gap: 10px; margin-bottom: 16px; }
+.stat-card {
+  flex: 1;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 8px;
+  text-align: center;
+}
+.stat-card .num { font-size: 22px; font-weight: 700; color: var(--accent); }
+.stat-card .label { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+.day-card, .history-item, .pr-item {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+.day-card:active, .history-item:active { transform: scale(0.98); }
+.day-card h2, .history-item h3, .pr-item h3 { margin: 0 0 4px; font-size: 17px; }
+.day-card p, .history-item p, .pr-item p { margin: 0; color: var(--text-secondary); font-size: 13px; }
+.exercise {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+}
+.exercise img {
+  width: 100%;
+  height: 170px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  background: #111;
+}
+.exercise h3 { margin: 0 0 6px; font-size: 16px; }
+.meta { color: var(--text-secondary); font-size: 13px; margin-bottom: 10px; }
+.sets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.set-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.set-btn.done { background: var(--accent); border-color: var(--accent); color: #000; }
+.weight-input, .notes-input, select, input[type="text"], input[type="number"] {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #111;
+  color: var(--text);
+  font-size: 16px;
+  margin-top: 6px;
+}
+.notes { font-size: 13px; color: var(--text-secondary); margin-top: 8px; font-style: italic; }
+.btn {
+  background: var(--accent);
+  color: #000;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-weight: 600;
+  font-size: 16px;
+  width: 100%;
+  margin: 8px 0;
+  cursor: pointer;
+}
+.btn-secondary { background: transparent; color: var(--text-secondary); border: 1px solid var(--border); }
+.btn-danger { background: var(--danger); color: white; }
+.progress { font-size: 13px; color: var(--accent); margin-top: 4px; }
+.nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 20;
+}
+.nav button {
+  flex: 1;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  padding: 10px 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.nav button.active { color: var(--accent); }
+.timer {
+  text-align: center;
+  font-size: 36px;
+  font-weight: bold;
+  margin: 8px 0;
+  color: var(--accent);
+}
+.section-title { margin: 18px 0 10px; font-size: 17px; font-weight: 600; }
+.chart-container {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+}
+.chart-container h3 { margin: 0 0 10px; font-size: 15px; }
+canvas { width: 100%; height: 160px; display: block; }
+.badge { display: inline-block; background: #1e3a2f; color: var(--accent); font-size: 11px; padding: 2px 8px; border-radius: 10px; margin-left: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Weekly Workout</h1>
+  <div class="subtitle" id="header-sub">5-Day Planet Fitness</div>
+</header>
+<div class="container" id="app"></div>
+<nav class="nav">
+  <button id="nav-home" class="active" onclick="showView('home')">Week</button>
+  <button id="nav-history" onclick="showView('history')">History</button>
+  <button id="nav-stats" onclick="showView('stats')">Stats</button>
+  <button id="nav-settings" onclick="showView('settings')">Settings</button>
+</nav>
+
+<script>
+const workouts = {
+  push: { title: "Push", focus: "Chest, Shoulders, Triceps", exercises: [
+    { name: "Chest Press Machine", sets: 3, reps: "8–12", rest: "90s", notes: "Control the negative; full range", image: "images/chest-press.jpg" },
+    { name: "Incline DB Press", sets: 3, reps: "8–12", rest: "90s", notes: "Or Smith incline if preferred", image: "images/incline-db-press.jpg" },
+    { name: "Shoulder Press Machine", sets: 3, reps: "8–12", rest: "75s", notes: "Seated, neutral spine", image: "images/shoulder-press.jpg" },
+    { name: "Lateral Raise (DB or machine)", sets: 3, reps: "12–15", rest: "60s", notes: "Light, controlled", image: "images/lateral-raise.jpg" },
+    { name: "Cable Tricep Pushdown", sets: 3, reps: "10–15", rest: "60s", notes: "Elbows locked at sides", image: "images/tricep-pushdown.jpg" }
+  ]},
+  pull: { title: "Pull", focus: "Back, Biceps", exercises: [
+    { name: "Lat Pulldown", sets: 3, reps: "8–12", rest: "90s", notes: "Pull to upper chest, squeeze lats", image: "images/lat-pulldown.jpg" },
+    { name: "Seated Row Machine", sets: 3, reps: "8–12", rest: "90s", notes: "Squeeze shoulder blades", image: "images/seated-row.jpg" },
+    { name: "One-Arm DB Row", sets: 3, reps: "8–12", rest: "75s", notes: "Support on bench; full stretch", image: "images/one-arm-row.jpg" },
+    { name: "Rear Delt / Face Pulls", sets: 3, reps: "12–15", rest: "60s", notes: "External rotation focus", image: "images/face-pulls.jpg" },
+    { name: "DB or Machine Curls", sets: 3, reps: "10–12", rest: "60s", notes: "Strict form, no swing", image: "images/bicep-curls.jpg" }
+  ]},
+  legs: { title: "Legs", focus: "Quads, Hamstrings, Calves", exercises: [
+    { name: "Leg Press", sets: 3, reps: "10–15", rest: "90–120s", notes: "Feet mid-platform; don’t lock knees", image: "images/leg-press.jpg" },
+    { name: "Smith Machine Squat", sets: 3, reps: "8–12", rest: "90s", notes: "Feet slightly forward", image: "images/smith-squat.jpg" },
+    { name: "Leg Extension", sets: 3, reps: "10–15", rest: "75s", notes: "Squeeze at top, slow lower", image: "images/leg-extension.jpg" },
+    { name: "Seated or Lying Leg Curl", sets: 3, reps: "10–15", rest: "75s", notes: "Full range, controlled", image: "images/leg-curl.jpg" },
+    { name: "Seated Calf Raise", sets: 3, reps: "12–20", rest: "60s", notes: "Pause at top and bottom", image: "images/calf-raise.jpg" }
+  ]},
+  upper: { title: "Upper", focus: "Mixed Upper Body", exercises: [
+    { name: "Smith Machine Bench Press", sets: 3, reps: "8–12", rest: "90s", notes: "Use safeties; controlled", image: "images/smith-bench.jpg" },
+    { name: "Cable or Machine Row", sets: 3, reps: "8–12", rest: "90s", notes: "Different grip if possible", image: "images/seated-row.jpg" },
+    { name: "DB Lateral Raise", sets: 3, reps: "12–15", rest: "60s", notes: "Higher reps for volume", image: "images/lateral-raise.jpg" },
+    { name: "Pec Deck / Fly", sets: 3, reps: "10–15", rest: "60s", notes: "Chest stretch emphasis", image: "images/pec-deck.jpg" },
+    { name: "Overhead Tricep Extension", sets: 3, reps: "10–12", rest: "60s", notes: "Keep elbows in", image: "images/oh-tricep.jpg" }
+  ]},
+  lower: { title: "Lower", focus: "Lower Body Variation", exercises: [
+    { name: "Hack Squat or Leg Press (high feet)", sets: 3, reps: "10–15", rest: "90–120s", notes: "Glute emphasis", image: "images/leg-press.jpg" },
+    { name: "DB Romanian Deadlift", sets: 3, reps: "8–12", rest: "90s", notes: "Hinge at hips; soft knees", image: "images/rdl.jpg" },
+    { name: "Walking Lunges or Step-ups", sets: 3, reps: "10/leg", rest: "75s", notes: "Single-leg work", image: "images/lunges.jpg" },
+    { name: "Hip Abductor / Glute Machine", sets: 3, reps: "12–15", rest: "60s", notes: "Optional", image: "images/hip-abductor.jpg" },
+    { name: "Calf Raise", sets: 3, reps: "12–20", rest: "60s", notes: "Full stretch", image: "images/calf-raise.jpg" }
+  ]}
+};
+
+const defaultSchedule = ["push", "pull", "legs", "rest", "upper", "lower", "rest"];
+const dayNames = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+let currentView = "home";
+let currentWorkoutKey = null;
+let restTimer = null;
+let restSeconds = 0;
+
+let schedule = JSON.parse(localStorage.getItem("pf-schedule") || "null") || [...defaultSchedule];
+let history = JSON.parse(localStorage.getItem("pf-history") || "[]");
+let inProgress = JSON.parse(localStorage.getItem("pf-inprogress") || "{}");
+let bodyWeightLog = JSON.parse(localStorage.getItem("pf-bodyweight") || "[]");
+let personalRecords = JSON.parse(localStorage.getItem("pf-prs") || "{}");
+
+function saveAll() {
+  localStorage.setItem("pf-schedule", JSON.stringify(schedule));
+  localStorage.setItem("pf-history", JSON.stringify(history));
+  localStorage.setItem("pf-inprogress", JSON.stringify(inProgress));
+  localStorage.setItem("pf-bodyweight", JSON.stringify(bodyWeightLog));
+  localStorage.setItem("pf-prs", JSON.stringify(personalRecords));
+}
+
+function showView(view) {
+  currentView = view;
+  document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+  const btn = document.getElementById("nav-" + view);
+  if (btn) btn.classList.add("active");
+  if (view === "home") renderHome();
+  else if (view === "history") renderHistory();
+  else if (view === "stats") renderStats();
+  else if (view === "settings") renderSettings();
+}
+
+function getStreak() {
+  if (!history.length) return 0;
+  const dates = [...new Set(history.map(h => new Date(h.date).toDateString()))].sort((a,b) => new Date(b)-new Date(a));
+  let streak = 0;
+  let check = new Date();
+  for (let i = 0; i < dates.length; i++) {
+    const d = new Date(dates[i]);
+    const diff = Math.floor((check - d) / 86400000);
+    if (diff <= 1) { streak++; check = d; }
+    else break;
+  }
+  return streak;
+}
+
+function getTotalVolume() {
+  return history.reduce((sum, session) => {
+    return sum + session.exercises.reduce((s, ex) => {
+      const done = (ex.sets || []).filter(Boolean).length;
+      const wt = parseFloat(ex.weight) || 0;
+      return s + done * (wt > 0 ? wt : 1);
+    }, 0);
+  }, 0);
+}
+
+function renderHome() {
+  document.getElementById("header-sub").textContent = "Tap a day or start any workout";
+  const streak = getStreak();
+  const totalWorkouts = history.length;
+  const app = document.getElementById("app");
+  let html = `<div class="stats-row">
+    <div class="stat-card"><div class="num">${streak}</div><div class="label">Day Streak</div></div>
+    <div class="stat-card"><div class="num">${totalWorkouts}</div><div class="label">Workouts</div></div>
+    <div class="stat-card"><div class="num">${Math.round(getTotalVolume())}</div><div class="label">Total Vol</div></div>
+  </div>`;
+  html += `<div class="section-title">This Week</div>`;
+  dayNames.forEach((name, i) => {
+    const key = schedule[i];
+    if (key === "rest") {
+      html += `<div class="day-card" style="opacity:0.65"><h2>${name} — Rest</h2><p>Recovery day</p></div>`;
+    } else {
+      const w = workouts[key];
+      const prog = getProgress(key);
+      const pct = prog.total ? Math.round((prog.completed / prog.total) * 100) : 0;
+      html += `<div class="day-card" onclick="startWorkout('${key}')">
+        <h2>${name} — ${w.title}</h2>
+        <p>${w.focus}</p>
+        <div class="progress">${prog.completed}/${prog.total} sets this session</div>
+      </div>`;
+    }
+  });
+  html += `<div class="section-title">Quick Start</div>`;
+  Object.keys(workouts).forEach(key => {
+    html += `<button class="btn" onclick="startWorkout('${key}')">${workouts[key].title}</button>`;
+  });
+  app.innerHTML = html;
+}
+
+function getProgress(key) {
+  if (!inProgress[key]) return { completed: 0, total: 0 };
+  const w = workouts[key];
+  let completed = 0, total = 0;
+  w.exercises.forEach((ex, i) => {
+    total += ex.sets;
+    const setsDone = inProgress[key][i]?.sets || [];
+    completed += setsDone.filter(Boolean).length;
+  });
+  return { completed, total };
+}
+
+function startWorkout(key) {
+  currentWorkoutKey = key;
+  currentView = "workout";
+  document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+  renderWorkout();
+}
+
+function renderWorkout() {
+  const key = currentWorkoutKey;
+  const w = workouts[key];
+  document.getElementById("header-sub").textContent = w.focus;
+  const app = document.getElementById("app");
+  let html = `<button class="btn btn-secondary" onclick="showView('home')">← Back</button>`;
+  html += `<div class="timer" id="timer">Rest</div>`;
+  html += `<div style="display:flex;gap:8px;">
+    <button class="btn btn-secondary" style="flex:1" onclick="startRest(60)">60s</button>
+    <button class="btn btn-secondary" style="flex:1" onclick="startRest(90)">90s</button>
+    <button class="btn btn-secondary" style="flex:1" onclick="startRest(120)">120s</button>
+  </div>`;
+
+  w.exercises.forEach((ex, idx) => {
+    if (!inProgress[key]) inProgress[key] = {};
+    if (!inProgress[key][idx]) inProgress[key][idx] = { weight: "", sets: [], notes: "" };
+    const saved = inProgress[key][idx];
+    const pr = personalRecords[ex.name];
+    const setButtons = Array.from({length: ex.sets}, (_, s) => {
+      const done = saved.sets[s] ? "done" : "";
+      return `<button class="set-btn ${done}" onclick="toggleSet('${key}',${idx},${s})">${s+1}</button>`;
+    }).join("");
+    html += `<div class="exercise">
+      ${ex.image ? `<img src="${ex.image}" alt="${ex.name}" loading="lazy">` : ""}
+      <h3>${ex.name}${pr ? `<span class="badge">PR ${pr} lbs</span>` : ""}</h3>
+      <div class="meta">${ex.sets} sets × ${ex.reps} • Rest ${ex.rest}</div>
+      <div class="sets">${setButtons}</div>
+      <input class="weight-input" type="number" inputmode="decimal" placeholder="Weight (lbs)" value="${saved.weight || ""}" onchange="saveField('${key}',${idx},'weight',this.value)">
+      <input class="notes-input" type="text" placeholder="Session notes (optional)" value="${saved.notes || ""}" onchange="saveField('${key}',${idx},'notes',this.value)">
+      <div class="notes">${ex.notes}</div>
+    </div>`;
+  });
+
+  html += `<button class="btn" onclick="finishWorkout()">Finish & Save to History</button>`;
+  html += `<button class="btn btn-secondary" onclick="resetCurrent()">Clear This Session</button>`;
+  app.innerHTML = html;
+}
+
+function toggleSet(day, exIdx, setIdx) {
+  if (!inProgress[day]) inProgress[day] = {};
+  if (!inProgress[day][exIdx]) inProgress[day][exIdx] = { weight: "", sets: [], notes: "" };
+  inProgress[day][exIdx].sets[setIdx] = !inProgress[day][exIdx].sets[setIdx];
+  saveAll();
+  renderWorkout();
+}
+
+function saveField(day, exIdx, field, value) {
+  if (!inProgress[day]) inProgress[day] = {};
+  if (!inProgress[day][exIdx]) inProgress[day][exIdx] = { weight: "", sets: [], notes: "" };
+  inProgress[day][exIdx][field] = value;
+  saveAll();
+}
+
+function resetCurrent() {
+  if (confirm("Clear progress for this workout session?")) {
+    delete inProgress[currentWorkoutKey];
+    saveAll();
+    renderWorkout();
+  }
+}
+
+function finishWorkout() {
+  const key = currentWorkoutKey;
+  const w = workouts[key];
+  const session = {
+    id: Date.now(),
+    date: new Date().toISOString(),
+    workout: key,
+    title: w.title,
+    focus: w.focus,
+    exercises: w.exercises.map((ex, i) => {
+      const data = inProgress[key]?.[i] || { weight: "", sets: [], notes: "" };
+      const wt = parseFloat(data.weight) || 0;
+      if (wt > 0 && (!personalRecords[ex.name] || wt > personalRecords[ex.name])) {
+        personalRecords[ex.name] = wt;
+      }
+      return {
+        name: ex.name,
+        sets: data.sets || [],
+        weight: data.weight || "",
+        notes: data.notes || "",
+        targetSets: ex.sets,
+        targetReps: ex.reps
+      };
+    })
+  };
+  history.unshift(session);
+  delete inProgress[key];
+  saveAll();
+  alert("Workout saved! Personal records updated.");
+  showView("history");
+}
+
+function startRest(seconds) {
+  clearInterval(restTimer);
+  restSeconds = seconds;
+  const el = document.getElementById("timer");
+  restTimer = setInterval(() => {
+    restSeconds--;
+    if (el) el.textContent = restSeconds > 0 ? restSeconds + "s" : "Done!";
+    if (restSeconds <= 0) {
+      clearInterval(restTimer);
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    }
+  }, 1000);
+  if (el) el.textContent = seconds + "s";
+}
+
+function renderHistory() {
+  document.getElementById("header-sub").textContent = history.length + " saved workouts";
+  const app = document.getElementById("app");
+  if (history.length === 0) {
+    app.innerHTML = `<p style="text-align:center;color:var(--text-secondary);margin-top:40px;">No workouts saved yet.<br>Finish a session to see it here.</p>`;
+    return;
+  }
+  let html = `<div class="chart-container">
+    <h3>Training Volume</h3>
+    <canvas id="progressChart" width="400" height="160"></canvas>
+  </div>`;
+  history.forEach(h => {
+    const date = new Date(h.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+    const completedSets = h.exercises.reduce((sum, ex) => sum + (ex.sets.filter(Boolean).length), 0);
+    const totalSets = h.exercises.reduce((sum, ex) => sum + ex.targetSets, 0);
+    html += `<div class="history-item" onclick="viewHistoryItem(${h.id})">
+      <h3>${h.title} — ${date}</h3>
+      <p>${completedSets}/${totalSets} sets • ${h.focus}</p>
+    </div>`;
+  });
+  html += `<button class="btn btn-danger" onclick="clearHistory()">Clear All History</button>`;
+  app.innerHTML = html;
+  setTimeout(drawProgressChart, 50);
+}
+
+function drawProgressChart() {
+  const canvas = document.getElementById("progressChart");
+  if (!canvas || history.length < 1) return;
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width = canvas.offsetWidth * 2;
+  const h = canvas.height = 320;
+  ctx.scale(2, 2);
+  ctx.clearRect(0, 0, w/2, h/2);
+
+  const points = history.slice().reverse().map(session => {
+    let volume = 0;
+    session.exercises.forEach(ex => {
+      const done = (ex.sets || []).filter(Boolean).length;
+      const wt = parseFloat(ex.weight) || 0;
+      volume += done * (wt > 0 ? wt : 1);
+    });
+    return { date: new Date(session.date), volume };
+  });
+
+  if (!points.length) return;
+  const maxVol = Math.max(...points.map(p => p.volume), 1);
+  const pad = 28;
+  const chartW = canvas.offsetWidth - pad * 2;
+  const chartH = 140;
+
+  ctx.strokeStyle = "#2d333b";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pad, 8);
+  ctx.lineTo(pad, 160 - pad);
+  ctx.lineTo(canvas.offsetWidth - 8, 160 - pad);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#4caf50";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  points.forEach((p, i) => {
+    const x = pad + (i / Math.max(points.length - 1, 1)) * chartW;
+    const y = (160 - pad) - (p.volume / maxVol) * chartH;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  ctx.fillStyle = "#4caf50";
+  points.forEach((p, i) => {
+    const x = pad + (i / Math.max(points.length - 1, 1)) * chartW;
+    const y = (160 - pad) - (p.volume / maxVol) * chartH;
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.fillStyle = "#9aa0a6";
+  ctx.font = "10px -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  if (points.length > 0) {
+    ctx.fillText(points[0].date.toLocaleDateString(undefined, {month:"short", day:"numeric"}), pad + 10, 155);
+    if (points.length > 1) ctx.fillText(points[points.length-1].date.toLocaleDateString(undefined, {month:"short", day:"numeric"}), canvas.offsetWidth - 30, 155);
+  }
+}
+
+function viewHistoryItem(id) {
+  const h = history.find(x => x.id === id);
+  if (!h) return;
+  document.getElementById("header-sub").textContent = new Date(h.date).toLocaleString();
+  const app = document.getElementById("app");
+  let html = `<button class="btn btn-secondary" onclick="showView('history')">← Back to History</button>`;
+  html += `<h2>${h.title}</h2><p style="color:var(--text-secondary)">${h.focus}</p>`;
+  h.exercises.forEach(ex => {
+    const done = ex.sets.filter(Boolean).length;
+    const img = workouts[h.workout]?.exercises.find(e => e.name === ex.name)?.image || "";
+    html += `<div class="exercise">
+      ${img ? `<img src="${img}" alt="${ex.name}" loading="lazy">` : ""}
+      <h3>${ex.name}</h3>
+      <div class="meta">${done}/${ex.targetSets} sets • Target ${ex.targetReps} • Weight: ${ex.weight || "—"}</div>
+      ${ex.notes ? `<div class="notes">${ex.notes}</div>` : ""}
+    </div>`;
+  });
+  html += `<button class="btn btn-danger" onclick="deleteHistory(${id})">Delete This Session</button>`;
+  app.innerHTML = html;
+}
+
+function deleteHistory(id) {
+  if (confirm("Delete this workout from history?")) {
+    history = history.filter(h => h.id !== id);
+    saveAll();
+    showView("history");
+  }
+}
+
+function clearHistory() {
+  if (confirm("Delete ALL workout history? This cannot be undone.")) {
+    history = [];
+    saveAll();
+    renderHistory();
+  }
+}
+
+function renderStats() {
+  document.getElementById("header-sub").textContent = "Your progress";
+  const app = document.getElementById("app");
+  const streak = getStreak();
+  const totalWorkouts = history.length;
+  const totalVol = Math.round(getTotalVolume());
+  const prCount = Object.keys(personalRecords).length;
+
+  let html = `<div class="stats-row">
+    <div class="stat-card"><div class="num">${streak}</div><div class="label">Streak</div></div>
+    <div class="stat-card"><div class="num">${totalWorkouts}</div><div class="label">Workouts</div></div>
+    <div class="stat-card"><div class="num">${prCount}</div><div class="label">PRs</div></div>
+  </div>`;
+
+  html += `<div class="section-title">Personal Records</div>`;
+  if (prCount === 0) {
+    html += `<p style="color:var(--text-secondary);font-size:14px;">Finish workouts with weights logged to track PRs.</p>`;
+  } else {
+    Object.entries(personalRecords).sort((a,b) => b[1]-a[1]).forEach(([name, weight]) => {
+      html += `<div class="pr-item"><h3>${name}</h3><p>${weight} lbs</p></div>`;
+    });
+  }
+
+  html += `<div class="section-title">Body Weight</div>`;
+  html += `<input type="number" id="bwInput" placeholder="Log today's weight (lbs)" inputmode="decimal">`;
+  html += `<button class="btn" onclick="logBodyWeight()">Save Body Weight</button>`;
+  if (bodyWeightLog.length) {
+    const last = bodyWeightLog[bodyWeightLog.length-1];
+    html += `<p style="color:var(--text-secondary);font-size:13px;margin-top:8px;">Last: ${last.weight} lbs on ${new Date(last.date).toLocaleDateString()}</p>`;
+  }
+  app.innerHTML = html;
+}
+
+function logBodyWeight() {
+  const input = document.getElementById("bwInput");
+  const val = parseFloat(input.value);
+  if (!val || val < 50 || val > 500) { alert("Enter a realistic weight"); return; }
+  bodyWeightLog.push({ date: new Date().toISOString(), weight: val });
+  saveAll();
+  input.value = "";
+  renderStats();
+}
+
+function renderSettings() {
+  document.getElementById("header-sub").textContent = "Customize";
+  const app = document.getElementById("app");
+  let html = `<div class="section-title">Weekly Schedule</div>`;
+  html += `<p style="color:var(--text-secondary);font-size:13px;margin-bottom:12px;">Assign workouts or rest to each day.</p>`;
+  dayNames.forEach((name, i) => {
+    html += `<label style="display:block;margin-bottom:10px;font-size:14px;">${name}<br>
+      <select onchange="updateSchedule(${i}, this.value)">
+        <option value="rest" ${schedule[i]==="rest"?"selected":""}>Rest</option>
+        ${Object.keys(workouts).map(k => `<option value="${k}" ${schedule[i]===k?"selected":""}>${workouts[k].title}</option>`).join("")}
+      </select>
+    </label>`;
+  });
+  html += `<button class="btn" onclick="resetSchedule()">Reset Schedule</button>`;
+  html += `<div class="section-title">Backup</div>`;
+  html += `<button class="btn btn-secondary" onclick="exportData()">Export All Data</button>`;
+  html += `<button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">Import Data</button>`;
+  html += `<input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(this)">`;
+  app.innerHTML = html;
+}
+
+function updateSchedule(index, value) {
+  schedule[index] = value;
+  saveAll();
+}
+
+function resetSchedule() {
+  if (confirm("Reset to original Push/Pull/Legs/Upper/Lower schedule?")) {
+    schedule = [...defaultSchedule];
+    saveAll();
+    renderSettings();
+  }
+}
+
+function exportData() {
+  const data = { schedule, history, inProgress, bodyWeightLog, personalRecords };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "pf-workout-backup.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.schedule) schedule = data.schedule;
+      if (data.history) history = data.history;
+      if (data.inProgress) inProgress = data.inProgress;
+      if (data.bodyWeightLog) bodyWeightLog = data.bodyWeightLog;
+      if (data.personalRecords) personalRecords = data.personalRecords;
+      saveAll();
+      alert("Data imported!");
+      showView("home");
+    } catch (err) { alert("Invalid file"); }
+  };
+  reader.readAsText(file);
+  input.value = "";
+}
+
+showView("home");
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
