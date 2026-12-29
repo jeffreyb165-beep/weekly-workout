@@ -177,6 +177,15 @@ canvas { width: 100%; height: 160px; display: block; }
   <h1>Weekly Workout</h1>
   <div class="subtitle" id="header-sub">5-Day Planet Fitness</div>
   <select id="user-switcher" onchange="headerSwitchUser(this.value)" style="margin-top:10px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:15px;max-width:90%;"></select>
+  <div id="add-user-panel" style="display:none;margin-top:12px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:left;">
+    <input id="header-new-user-name" class="weight-input" placeholder="Name" style="margin-bottom:10px;">
+    <div style="margin-bottom:8px;font-size:14px;">Choose an emoji:</div>
+    <div id="header-emoji-picker" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;"></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn" style="flex:1;" onclick="headerAddUser()">Add User</button>
+      <button class="btn btn-secondary" style="flex:1;" onclick="hideAddUserPanel()">Cancel</button>
+    </div>
+  </div>
 </header>
 <div class="container" id="app"></div>
 <nav class="nav">
@@ -357,12 +366,15 @@ function renderUserSwitcher() {
 
 function headerSwitchUser(value) {
   if (value === "__add__") {
-    const name = prompt("New user name:");
-    if (!name || !name.trim()) { renderUserSwitcher(); return; }
+    renderUserSwitcher();
+    showAddUserPanel();
+    return;
+  }
+  if (false) {
     saveAll();
     const newUser = {
       id: "user-" + Date.now(),
-      name: name.trim(),
+      name: "",
       emoji: "💪",
       avatar: null,
       schedule: [...defaultSchedule],
@@ -386,6 +398,54 @@ function headerSwitchUser(value) {
   currentUserId = value;
   localStorage.setItem("pf-current-user", currentUserId);
   loadUserData();
+  updateHeader();
+  showView("home");
+}
+
+let headerSelectedEmoji = "💪";
+function showAddUserPanel() {
+  headerSelectedEmoji = "💪";
+  const picker = document.getElementById("header-emoji-picker");
+  picker.innerHTML = EMOJIS.map(e =>
+    `<button class="btn btn-secondary" style="font-size:22px;padding:8px 12px;${e === headerSelectedEmoji ? "border:2px solid var(--accent);" : ""}" onclick="headerSelectEmoji(this,'${e}')">${e}</button>`
+  ).join("");
+  document.getElementById("header-new-user-name").value = "";
+  document.getElementById("add-user-panel").style.display = "block";
+  document.getElementById("header-new-user-name").focus();
+}
+
+function hideAddUserPanel() {
+  document.getElementById("add-user-panel").style.display = "none";
+}
+
+function headerSelectEmoji(btn, emoji) {
+  headerSelectedEmoji = emoji;
+  document.querySelectorAll("#header-emoji-picker button").forEach(b => b.style.border = "");
+  btn.style.border = "2px solid var(--accent)";
+}
+
+function headerAddUser() {
+  const name = document.getElementById("header-new-user-name").value.trim();
+  if (!name) { alert("Enter a name"); return; }
+  saveAll();
+  const newUser = {
+    id: "user-" + Date.now(),
+    name,
+    emoji: headerSelectedEmoji,
+    avatar: null,
+    schedule: [...defaultSchedule],
+    history: [],
+    inProgress: {},
+    bodyWeightLog: [],
+    personalRecords: {},
+    customWorkouts: JSON.parse(JSON.stringify(defaultWorkouts))
+  };
+  users.push(newUser);
+  currentUserId = newUser.id;
+  localStorage.setItem("pf-current-user", currentUserId);
+  loadUserData();
+  saveAll();
+  hideAddUserPanel();
   updateHeader();
   showView("home");
 }
