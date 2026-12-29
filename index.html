@@ -179,6 +179,9 @@ canvas { width: 100%; height: 160px; display: block; }
   <select id="user-switcher" onchange="headerSwitchUser(this.value)" style="margin-top:10px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:15px;max-width:90%;"></select>
   <div id="add-user-panel" style="display:none;margin-top:12px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:left;">
     <input id="header-new-user-name" class="weight-input" placeholder="Name" style="margin-bottom:10px;">
+    <div style="margin-bottom:8px;font-size:14px;">Workout program:</div>
+    <select id="header-new-user-program" onchange="document.getElementById('header-program-desc').textContent = programDesc(this.value)" style="width:100%;margin-bottom:6px;"></select>
+    <div id="header-program-desc" style="color:var(--text-secondary);font-size:13px;margin-bottom:10px;"></div>
     <div style="margin-bottom:8px;font-size:14px;">Choose an emoji:</div>
     <div id="header-emoji-picker" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;"></div>
     <div style="display:flex;gap:8px;">
@@ -246,8 +249,45 @@ const defaultWorkouts = {
   pull: ["lat-pulldown", "seated-row", "one-arm-row", "face-pulls", "bicep-curls"],
   legs: ["leg-press", "smith-squat", "leg-ext", "leg-curl", "calf-raise"],
   upper: ["smith-bench", "cable-row", "lateral-raise", "pec-deck", "oh-tricep"],
-  lower: ["leg-press", "db-rdl", "lunges", "hip-abductor", "calf-raise"]
+  lower: ["leg-press", "db-rdl", "lunges", "hip-abductor", "calf-raise"],
+  chest: ["chest-press", "incline-db", "smith-bench", "pec-deck", "cable-fly"],
+  back: ["lat-pulldown", "seated-row", "one-arm-row", "cable-row", "face-pulls"],
+  shoulders: ["shoulder-press", "lateral-raise", "face-pulls", "smith-incline", "tricep-pushdown"],
+  arms: ["bicep-curls", "tricep-pushdown", "oh-tricep", "cable-row", "lateral-raise"],
+  fullbody: ["leg-press", "chest-press", "lat-pulldown", "shoulder-press", "bicep-curls"]
 };
+
+const WORKOUT_LABELS = { push: "Push", pull: "Pull", legs: "Legs", upper: "Upper Body", lower: "Lower Body", chest: "Chest", back: "Back", shoulders: "Shoulders", arms: "Arms", fullbody: "Full Body", rest: "Rest" };
+function workoutLabel(key) { return WORKOUT_LABELS[key] || (key.charAt(0).toUpperCase() + key.slice(1)); }
+
+const PROGRAMS = [
+  { id: "ppl-upper-lower-5", name: "5-Day Push / Pull / Legs + Upper / Lower", desc: "Mon Push, Tue Pull, Wed Legs, Thu Rest, Fri Upper, Sat Lower, Sun Rest", schedule: ["push","pull","legs","rest","upper","lower","rest"] },
+  { id: "ppl-6", name: "6-Day Push / Pull / Legs x2", desc: "Push, Pull, Legs, Push, Pull, Legs, Rest — high volume", schedule: ["push","pull","legs","push","pull","legs","rest"] },
+  { id: "ppl-3", name: "3-Day Push / Pull / Legs", desc: "Mon Push, Wed Pull, Fri Legs — simple and effective", schedule: ["push","rest","pull","rest","legs","rest","rest"] },
+  { id: "upper-lower-4", name: "4-Day Upper / Lower", desc: "Mon Upper, Tue Lower, Thu Upper, Fri Lower", schedule: ["upper","lower","rest","upper","lower","rest","rest"] },
+  { id: "upper-lower-6", name: "6-Day Upper / Lower", desc: "Upper and Lower alternating, one rest day", schedule: ["upper","lower","upper","lower","upper","lower","rest"] },
+  { id: "fullbody-3", name: "3-Day Full Body (Beginner Friendly)", desc: "Mon, Wed, Fri full body — great for starting out", schedule: ["fullbody","rest","fullbody","rest","fullbody","rest","rest"] },
+  { id: "fullbody-5", name: "5-Day Full Body", desc: "Full body every weekday, weekends off", schedule: ["fullbody","fullbody","fullbody","fullbody","fullbody","rest","rest"] },
+  { id: "bro-5", name: "5-Day Bro Split", desc: "Chest, Back, Legs, Shoulders, Arms — one muscle group a day", schedule: ["chest","back","legs","shoulders","arms","rest","rest"] },
+  { id: "bro-6", name: "6-Day Bro Split + Legs", desc: "Chest, Back, Legs, Shoulders, Arms, Legs", schedule: ["chest","back","legs","shoulders","arms","legs","rest"] },
+  { id: "leg-focus-4", name: "4-Day Leg & Glute Focus", desc: "Lower, Upper, Lower, Upper — extra leg work", schedule: ["lower","upper","rest","lower","upper","rest","rest"] },
+  { id: "weekend-warrior", name: "Weekend Warrior (Sat + Sun)", desc: "Upper Saturday, Lower Sunday — busy schedule friendly", schedule: ["rest","rest","rest","rest","rest","upper","lower"] },
+  { id: "custom", name: "Create My Own Program", desc: "Pick every day and every exercise yourself", schedule: null }
+];
+
+function programOptionsHtml(selectedId) {
+  return PROGRAMS.map(p => `<option value="${p.id}" ${p.id === selectedId ? "selected" : ""}>${p.name}</option>`).join("");
+}
+function programDesc(id) {
+  const p = PROGRAMS.find(x => x.id === id);
+  return p ? p.desc : "";
+}
+function applyProgramToUser(user, programId) {
+  const p = PROGRAMS.find(x => x.id === programId);
+  user.program = programId;
+  if (p && p.schedule) user.schedule = [...p.schedule];
+  if (!user.customWorkouts) user.customWorkouts = JSON.parse(JSON.stringify(defaultWorkouts));
+}
 
 const EMOJIS = ["🧑", "👩", "👨", "👱‍♀️", "👱‍♂️", "👩‍🦰", "👨‍🦰", "👩‍🦱", "👨‍🦱", "👩‍🦳", "👨‍🦳", "🧓", "👵", "👴", "🧔", "👧", "👦"];
 
@@ -410,6 +450,9 @@ function showAddUserPanel() {
     `<button class="btn btn-secondary" style="font-size:22px;padding:8px 12px;width:auto;margin:0;${e === headerSelectedEmoji ? "border:2px solid var(--accent);" : ""}" onclick="headerSelectEmoji(this,'${e}')">${e}</button>`
   ).join("");
   document.getElementById("header-new-user-name").value = "";
+  const progSel = document.getElementById("header-new-user-program");
+  progSel.innerHTML = programOptionsHtml("ppl-upper-lower-5");
+  document.getElementById("header-program-desc").textContent = programDesc(progSel.value);
   document.getElementById("add-user-panel").style.display = "block";
   document.getElementById("header-new-user-name").focus();
 }
@@ -440,6 +483,8 @@ function headerAddUser() {
     personalRecords: {},
     customWorkouts: JSON.parse(JSON.stringify(defaultWorkouts))
   };
+  const programId = document.getElementById("header-new-user-program").value;
+  applyProgramToUser(newUser, programId);
   users.push(newUser);
   currentUserId = newUser.id;
   localStorage.setItem("pf-current-user", currentUserId);
@@ -447,7 +492,7 @@ function headerAddUser() {
   saveAll();
   hideAddUserPanel();
   updateHeader();
-  showView("home");
+  if (programId === "custom") { renderProgramBuilder(); } else { showView("home"); }
 }
 
 function updateHeader() {
@@ -502,7 +547,7 @@ function renderHome() {
     if (key === "rest") {
       html += `<div class="day-card" style="opacity:0.65"><h2>${name} — Rest</h2><p>Recovery day</p></div>`;
     } else {
-      const w = { title: key.charAt(0).toUpperCase() + key.slice(1), focus: getWorkoutExercises(key).slice(0,2).map(e=>e.name.split(" ")[0]).join(", "), exercises: getWorkoutExercises(key) };
+      const w = { title: workoutLabel(key), focus: getWorkoutExercises(key).slice(0,2).map(e=>e.name.split(" ")[0]).join(", "), exercises: getWorkoutExercises(key) };
       const prog = getProgress(key);
       const thumb = w.exercises[0]?.image || "";
       html += `<div class="day-card" onclick="startWorkout('${key}')">
@@ -517,7 +562,7 @@ function renderHome() {
   });
   html += `<div class="section-title">Quick Start</div>`;
   Object.keys(defaultWorkouts).forEach(key => {
-    const w = { title: key.charAt(0).toUpperCase() + key.slice(1), focus: getWorkoutExercises(key).slice(0,2).map(e=>e.name.split(" ")[0]).join(", "), exercises: getWorkoutExercises(key) };
+    const w = { title: workoutLabel(key), focus: getWorkoutExercises(key).slice(0,2).map(e=>e.name.split(" ")[0]).join(", "), exercises: getWorkoutExercises(key) };
     const thumb = w.exercises[0]?.image || "";
     html += `<div class="day-card" onclick="startWorkout('${key}')">
       ${thumb ? `<img src="${thumb}" alt="${w.title}">` : ""}
@@ -879,6 +924,91 @@ function logBodyWeight() {
   renderStats();
 }
 
+
+function changeProgram() {
+  const programId = document.getElementById("change-program").value;
+  const u = getCurrentUser();
+  if (!u) return;
+  if (programId === "custom") { renderProgramBuilder(); return; }
+  applyProgramToUser(u, programId);
+  loadUserData();
+  saveAll();
+  alert("Program applied!");
+  showView("home");
+}
+
+function renderProgramBuilder() {
+  document.getElementById("header-sub").textContent = "Create Your Program";
+  const app = document.getElementById("app");
+  const u = getCurrentUser();
+  const keys = Object.keys(defaultWorkouts);
+  let html = `<div class="section-title">Create Your Own Program</div>
+    <p style="color:var(--text-secondary);font-size:13px;margin-bottom:12px;">Pick what each day is, then choose the exercises for each workout. Abs finisher is always added.</p>
+    <input id="custom-program-name" class="weight-input" placeholder="Program name (e.g. My Split)" value="${u && u.customProgramName ? u.customProgramName : ""}" style="margin-bottom:14px;">
+    <div class="section-title">Your Week</div>`;
+  dayNames.forEach((name, i) => {
+    html += `<label style="display:block;margin-bottom:10px;font-size:14px;">${name}<br>
+      <select id="builder-day-${i}" onchange="refreshBuilderExercises()">
+        <option value="rest" ${schedule[i] === "rest" ? "selected" : ""}>Rest</option>
+        ${keys.map(k => `<option value="${k}" ${schedule[i] === k ? "selected" : ""}>${workoutLabel(k)}</option>`).join("")}
+      </select>
+    </label>`;
+  });
+  html += `<div id="builder-exercises"></div>
+    <button class="btn" onclick="saveCustomProgram()">Save My Program</button>
+    <button class="btn btn-secondary" onclick="showView('home')">Cancel</button>`;
+  app.innerHTML = html;
+  refreshBuilderExercises();
+}
+
+function builderSelectedKeys() {
+  const chosen = [];
+  for (let i = 0; i < 7; i++) {
+    const sel = document.getElementById("builder-day-" + i);
+    if (sel && sel.value !== "rest" && !chosen.includes(sel.value)) chosen.push(sel.value);
+  }
+  return chosen;
+}
+
+function refreshBuilderExercises() {
+  const wrap = document.getElementById("builder-exercises");
+  if (!wrap) return;
+  const keys = builderSelectedKeys();
+  if (!keys.length) { wrap.innerHTML = `<p style="color:var(--text-secondary);font-size:13px;">Pick at least one training day above.</p>`; return; }
+  let html = `<div class="section-title">Exercises</div>`;
+  keys.forEach(key => {
+    const ids = customWorkouts[key] || defaultWorkouts[key];
+    html += `<div class="section-title">${workoutLabel(key)}</div>`;
+    for (let idx = 0; idx < 5; idx++) {
+      const options = exerciseLibrary.filter(e => e.category !== "abs").map(e =>
+        `<option value="${e.id}" ${e.id === ids[idx] ? "selected" : ""}>${e.name}</option>`).join("");
+      html += `<label style="display:block;margin-bottom:8px;font-size:14px;">Exercise ${idx + 1}<br>
+        <select id="builder-ex-${key}-${idx}">${options}</select>
+      </label>`;
+    }
+  });
+  wrap.innerHTML = html;
+}
+
+function saveCustomProgram() {
+  const u = getCurrentUser();
+  if (!u) return;
+  const newSchedule = [];
+  for (let i = 0; i < 7; i++) newSchedule.push(document.getElementById("builder-day-" + i).value);
+  if (newSchedule.every(d => d === "rest")) { alert("Pick at least one training day"); return; }
+  builderSelectedKeys().forEach(key => {
+    const ids = [];
+    for (let idx = 0; idx < 5; idx++) ids.push(document.getElementById(`builder-ex-${key}-${idx}`).value);
+    customWorkouts[key] = ids;
+  });
+  schedule = newSchedule;
+  u.program = "custom";
+  u.customProgramName = document.getElementById("custom-program-name").value.trim() || "My Program";
+  saveAll();
+  alert("Program saved!");
+  showView("home");
+}
+
 function renderSettings() {
   document.getElementById("header-sub").textContent = "Users & Customize";
   const app = document.getElementById("app");
@@ -905,7 +1035,17 @@ function renderSettings() {
     <div id="emoji-picker" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
       ${EMOJIS.map(e => `<button class="btn btn-secondary" style="font-size:22px;padding:8px 12px;width:auto;margin:0;" onclick="selectEmoji(this,'${e}')">${e}</button>`).join("")}
     </div>
+    <div style="margin-bottom:8px;">Workout program:</div>
+    <select id="new-user-program" onchange="document.getElementById('settings-program-desc').textContent = programDesc(this.value)" style="width:100%;margin-bottom:6px;">${programOptionsHtml("ppl-upper-lower-5")}</select>
+    <div id="settings-program-desc" style="color:var(--text-secondary);font-size:13px;margin-bottom:10px;">${programDesc("ppl-upper-lower-5")}</div>
     <button class="btn" onclick="addUser()">Add User</button>`;
+
+  html += `<div class="section-title">Workout Program</div>
+    <p style="color:var(--text-secondary);font-size:13px;margin-bottom:12px;">Current: <strong>${(PROGRAMS.find(p => p.id === (u && u.program)) || {}).name || "5-Day Push / Pull / Legs + Upper / Lower"}</strong></p>
+    <select id="change-program" onchange="document.getElementById('change-program-desc').textContent = programDesc(this.value)" style="width:100%;margin-bottom:6px;">${programOptionsHtml(u && u.program ? u.program : "ppl-upper-lower-5")}</select>
+    <div id="change-program-desc" style="color:var(--text-secondary);font-size:13px;margin-bottom:10px;">${programDesc(u && u.program ? u.program : "ppl-upper-lower-5")}</div>
+    <button class="btn" onclick="changeProgram()">Apply Program</button>
+    <button class="btn btn-secondary" onclick="renderProgramBuilder()">Create / Edit My Own Program</button>`;
 
   html += `<div class="section-title">Weekly Schedule</div>
     <p style="color:var(--text-secondary);font-size:13px;margin-bottom:12px;">Change the workout or rest for each day, then press Save.</p>`;
@@ -926,7 +1066,8 @@ function renderSettings() {
     html += `<div class="section-title">${key.charAt(0).toUpperCase() + key.slice(1)}</div>`;
     const ids = customWorkouts[key] || [];
     ids.forEach((id, idx) => {
-      const options = exerciseLibrary.filter(e => key === "upper" ? (e.category === "push" || e.category === "pull") : key === "lower" ? e.category === "legs" : e.category === key).map(e => 
+      const catMap = { upper: ["push","pull"], lower: ["legs"], chest: ["push"], back: ["pull"], shoulders: ["push","pull"], arms: ["push","pull"], fullbody: ["push","pull","legs"] };
+      const options = exerciseLibrary.filter(e => (catMap[key] || [key]).includes(e.category)).map(e => 
         `<option value="${e.id}" ${e.id === id ? "selected" : ""}>${e.name}</option>`
       ).join("");
       html += `<label style="display:block;margin-bottom:8px;font-size:14px;">Exercise ${idx+1}<br>
@@ -988,13 +1129,16 @@ function addUser() {
       personalRecords: {},
       customWorkouts: JSON.parse(JSON.stringify(defaultWorkouts))
     };
+    const programId = document.getElementById("new-user-program") ? document.getElementById("new-user-program").value : "ppl-upper-lower-5";
+    applyProgramToUser(newUser, programId);
     users.push(newUser);
     currentUserId = newUser.id;
     localStorage.setItem("pf-current-user", currentUserId);
     loadUserData();
     saveAll();
     alert("User added! Switched to " + name);
-    showView("settings");
+    updateHeader();
+    if (programId === "custom") { renderProgramBuilder(); } else { showView("settings"); }
   };
 
   if (file) {
