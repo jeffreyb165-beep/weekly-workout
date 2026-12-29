@@ -1,6 +1,6 @@
 {
-  "name": "Planet Fitness Muscle Plan",
-  "short_name": "PF Workout",
+  "name": "Weekly Workout",
+  "short_name": "Weekly Workout",
   "description": "5-day muscle-building plan for Planet Fitness",
   "start_url": "./index.html",
   "display": "standalone",
