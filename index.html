@@ -462,6 +462,7 @@ function renderWorkout() {
     if (!inProgress[key][idx]) inProgress[key][idx] = { weight: "", sets: [], notes: "" };
     const saved = inProgress[key][idx];
     const pr = personalRecords[ex.name];
+    const prWeight = pr ? (pr.weight || pr) : null;
     const isAb = idx >= exercises.length;
     const setButtons = Array.from({length: ex.sets}, (_, s) => {
       const done = saved.sets[s] ? "done" : "";
@@ -475,12 +476,52 @@ function renderWorkout() {
       <input class="weight-input" type="number" inputmode="decimal" placeholder="Weight (lbs)" value="${saved.weight || ""}" onchange="saveField('${key}',${idx},'weight',this.value)">
       <input class="notes-input" type="text" placeholder="Session notes (optional)" value="${saved.notes || ""}" onchange="saveField('${key}',${idx},'notes',this.value)">
       <div class="notes">${ex.notes}</div>
+      ${!isAb ? `<button class="btn btn-secondary" style="margin-top:8px;font-size:13px;padding:8px;" onclick="swapExercise('${key}',${idx})">Swap Exercise</button>` : ""}
     </div>`;
   });
 
   html += `<button class="btn" onclick="finishWorkout()">Finish & Save to History</button>`;
   html += `<button class="btn btn-secondary" onclick="resetCurrent()">Clear This Session</button>`;
   app.innerHTML = html;
+}
+
+function swapExercise(workoutKey, index) {
+  const currentIds = customWorkouts[workoutKey] || [...defaultWorkouts[workoutKey]];
+  const currentId = currentIds[index];
+  const currentEx = getExerciseById(currentId);
+  // Substitution logic: same category, prefer similar equipment/movement keywords
+  const keywords = (currentEx.name + " " + currentEx.notes).toLowerCase();
+  const similar = exerciseLibrary
+    .filter(e => e.category === currentEx.category && e.id !== currentId)
+    .map(e => {
+      const text = (e.name + " " + e.notes).toLowerCase();
+      let score = 0;
+      if (keywords.includes("machine") && text.includes("machine")) score += 2;
+      if (keywords.includes("smith") && text.includes("smith")) score += 2;
+      if (keywords.includes("db") && text.includes("db")) score += 2;
+      if (keywords.includes("cable") && text.includes("cable")) score += 2;
+      if (keywords.includes("press") && text.includes("press")) score += 1;
+      if (keywords.includes("row") && text.includes("row")) score += 1;
+      if (keywords.includes("squat") && text.includes("squat")) score += 1;
+      return { ...e, score };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  if (!similar.length) { alert("No suitable substitutes available."); return; }
+
+  const list = similar.map((e, i) => `${i + 1}. ${e.name}${e.score > 0 ? " (similar)" : ""}`).join("\\n");
+  const choice = prompt("Substitute this exercise:\\n\\n" + list + "\\n\\nEnter the number of the replacement:");
+  const idx = parseInt(choice) - 1;
+  if (similar[idx]) {
+    currentIds[index] = similar[idx].id;
+    customWorkouts[workoutKey] = currentIds;
+    if (inProgress[workoutKey] && inProgress[workoutKey][index]) {
+      inProgress[workoutKey][index] = { weight: "", sets: [], notes: "" };
+    }
+    saveAll();
+    alert("Swapped to " + similar[idx].name);
+    renderWorkout();
+  }
 }
 
 function toggleSet(day, exIdx, setIdx) {
