@@ -664,7 +664,7 @@ function renderSettings() {
     html += `<label style="display:block;margin-bottom:10px;font-size:14px;">${name}<br>
       <select onchange="updateSchedule(${i}, this.value)">
         <option value="rest" ${schedule[i]==="rest"?"selected":""}>Rest</option>
-        ${Object.keys(workouts).map(k => `<option value="${k}" ${schedule[i]===k?"selected":""}>${workouts[k].title}</option>`).join("")}
+        ${Object.keys(defaultWorkouts).map(k => `<option value="${k}" ${schedule[i]===k?"selected":""}>${k.charAt(0).toUpperCase() + k.slice(1)}</option>`).join("")}
       </select>
     </label>`;
   });
