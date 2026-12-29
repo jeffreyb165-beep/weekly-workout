@@ -889,6 +889,11 @@ function renderSettings() {
     html += `<div style="background:var(--card);padding:14px;border-radius:12px;margin-bottom:16px;border:1px solid var(--border);text-align:center;">
       ${avatarHtml}
       <div style="font-size:20px;margin-top:6px;"><strong>${u.name}</strong>${u.admin ? '<span class="badge">Admin</span>' : ""}</div>
+      <div style="margin:12px 0 8px;font-size:14px;">Change my emoji:</div>
+      <div id="profile-emoji-picker" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:12px;">
+        ${EMOJIS.map(e => `<button class="btn btn-secondary" style="font-size:22px;padding:8px 12px;${e === u.emoji ? "border:2px solid var(--accent);" : ""}" onclick="selectProfileEmoji(this,'${e}')">${e}</button>`).join("")}
+      </div>
+      <button class="btn" onclick="saveMyEmoji()">Save My Emoji</button>
       <button class="btn btn-secondary" onclick="switchUser()">Switch User</button>
     </div>`;
   }
@@ -940,6 +945,24 @@ function renderSettings() {
 }
 
 let selectedEmoji = "🧑";
+let profileSelectedEmoji = null;
+function selectProfileEmoji(btn, emoji) {
+  profileSelectedEmoji = emoji;
+  document.querySelectorAll("#profile-emoji-picker button").forEach(b => b.style.border = "");
+  btn.style.border = "2px solid var(--accent)";
+}
+function saveMyEmoji() {
+  const u = getCurrentUser();
+  if (!u) return;
+  if (!profileSelectedEmoji) { alert("Tap an emoji first"); return; }
+  u.emoji = profileSelectedEmoji;
+  u.avatar = null;
+  localStorage.setItem("pf-users", JSON.stringify(users));
+  profileSelectedEmoji = null;
+  updateHeader();
+  renderSettings();
+  alert("Emoji saved!");
+}
 function selectEmoji(btn, emoji) {
   selectedEmoji = emoji;
   document.querySelectorAll("#emoji-picker button").forEach(b => b.style.border = "");
