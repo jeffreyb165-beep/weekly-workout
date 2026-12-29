@@ -423,7 +423,7 @@ function renderHome() {
 }
 
 function getProgress(key) {
-  if (!inProgress[key]) return { completed: 0, total: 0 };
+  if (!inProgress[key]) return { completed: 0, total: getWorkoutExercises(key).reduce((t,e)=>t+e.sets,0) };
   const exercises = getWorkoutExercises(key);
   let completed = 0, total = 0;
   exercises.forEach((ex, i) => {
@@ -468,7 +468,7 @@ function renderWorkout() {
     }).join("");
     html += `<div class="exercise">
       ${ex.image ? `<img src="${ex.image}" alt="${ex.name}" loading="lazy">` : ""}
-      <h3>${ex.name}${isAb ? " <span class='badge'>Abs</span>" : ""}${prWeight ? `<span class="badge">PR ${prWeight} lbs</span>` : ""}</h3>
+      <h3>${ex.name}${isAb ? " <span class='badge'>Abs</span>" : ""}${pr ? `<span class="badge">PR ${pr.weight || pr} lbs</span>` : ""}</h3>
       <div class="meta">${ex.sets} sets × ${ex.reps} • Rest ${ex.rest}</div>
       <div class="sets">${setButtons}</div>
       <input class="weight-input" type="number" inputmode="decimal" placeholder="Weight (lbs)" value="${saved.weight || ""}" onchange="saveField('${key}',${idx},'weight',this.value)">
@@ -768,7 +768,7 @@ function renderSettings() {
     html += `<div class="section-title">${key.charAt(0).toUpperCase() + key.slice(1)}</div>`;
     const ids = customWorkouts[key] || [];
     ids.forEach((id, idx) => {
-      const options = exerciseLibrary.filter(e => e.category === key || e.category === "abs").map(e => 
+      const options = exerciseLibrary.filter(e => key === "upper" ? (e.category === "push" || e.category === "pull") : key === "lower" ? e.category === "legs" : e.category === key).map(e => 
         `<option value="${e.id}" ${e.id === id ? "selected" : ""}>${e.name}</option>`
       ).join("");
       html += `<label style="display:block;margin-bottom:8px;font-size:14px;">Exercise ${idx+1}<br>
